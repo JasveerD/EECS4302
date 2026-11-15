@@ -22,40 +22,42 @@ public class ExpressionApp {
 			System.err.print("one input file required");
 		} else {
 			String fileName = args[0];
-			ExprParser parser = getParser(fileName);
+			String outputPath = fileName.replaceAll("input_(\\d+)\\.txt$", "output_$1.html");
+			MyErrorListener errorListener = new MyErrorListener();
+			ExprParser parser = getParser(fileName, errorListener);
 			ParseTree AST = parser.prog();
 
-			if (MyErrorListener.hasError) {
+			if (errorListener.hasError()) {
 				// Syntax error: still generate an HTML report with the syntax error info
-				ArrayList<String> errors = new ArrayList<>();
-				errors.add("Syntax error in input file. Check your program syntax.");
-				HtmlGenerator gen = new HtmlGenerator(fileName, errors,
-						new ArrayList<>(), new HashMap<>());
-				gen.generate("index.html");
-				System.out.println("Output written to index.html");
+				HtmlGenerator gen = new HtmlGenerator(fileName, errorListener.errors,
+					new ArrayList<>(), new HashMap<>());
+				gen.generate(outputPath);
+				System.out.println("Output written to " + outputPath);
 			} else {
 				AntlrToProgram progVisitor = new AntlrToProgram();
 				Program prog = progVisitor.visit(AST);
 
 				HtmlGenerator gen = new HtmlGenerator(fileName, progVisitor.semanticErrors,
-						prog.varsInOrder, progVisitor.varTypes);
-				gen.generate("index.html");
-				System.out.println("Output written to index.html");
+					prog.varsInOrder, progVisitor.varTypes);
+				gen.generate(outputPath);
+				System.out.println("Output written to " + outputPath);
 			}
 		}
 	}
 
-	private static ExprParser getParser(String fileName) {
+	private static ExprParser getParser(String fileName, MyErrorListener errorListener) {
 		ExprParser parser = null;
 
 		try {
 			CharStream input = CharStreams.fromFileName(fileName);
 			ExprLexer lexer = new ExprLexer(input);
+			lexer.removeErrorListeners();
+			lexer.addErrorListener(errorListener);
 			CommonTokenStream tokens = new CommonTokenStream(lexer);
 			parser = new ExprParser(tokens);
 
 			parser.removeErrorListeners();
-			parser.addErrorListener(new MyErrorListener());
+			parser.addErrorListener(errorListener);
 		} catch (IOException e) {
 			e.printStackTrace();
 		}
