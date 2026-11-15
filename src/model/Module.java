@@ -11,11 +11,4 @@ public class Module extends Expression {
         this.id = id;
         this.variables = new ArrayList<>();
     }
-
-    @Override
-    public void execute(Program p) {
-        for (VariableDeclaration decl : variables) {
-            decl.execute(p);
-        }
-    }
 }

@@ -14,11 +14,4 @@ public class Program extends Expression {
 		this.variables = new HashMap<>();
 		this.expressions = new ArrayList<Expression>();
 	}
-
-	@Override
-	public void execute(Program p) {
-		for (Expression expr : expressions) {
-			expr.execute(p);
-		}
-	}
 }

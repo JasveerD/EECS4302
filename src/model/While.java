@@ -13,14 +13,4 @@ public class While extends Expression {
         this.guard = guard;
         this.expressions = new ArrayList<>();
     }
-
-    @Override
-    public void execute(Program p) {
-        while (this.guard.evaluate(p)) {
-            for (Expression expr : expressions) {
-                expr.execute(p);
-            }
-        }
-    }
-
 }

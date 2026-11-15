@@ -12,11 +12,4 @@ public class IfBlock extends Expression {
         this.guard = guard;
         this.expressions = expressions;
     }
-
-    @Override
-    public void execute(Program p) {
-        for (Expression expr : this.expressions) {
-            expr.execute(p);
-        }
-    }
 }
