@@ -1,0 +1,87 @@
+module counter {
+    var count int
+    var step int
+}
+
+module flags {
+    var done bool
+    var big bool
+}
+
+module empty {
+}
+
+main(
+    % literals: zero and multi-digit numbers
+    counter.count = 0
+    counter.step = 125
+
+    var a int
+    var b int
+    var result int
+    var check bool
+
+    a = 10
+    b = 3
+
+    % arithmetic: precedence, parentheses, division, unary minus
+    result = a + b * 2
+    result = (a + b) * 2
+    result = a - b - 1
+    result = a / b
+    result = a * b / 2 - 1
+    result = -a
+    result = -(a + b)
+    result = a - -b
+    result = ((a))
+    result = counter.count + counter.step * a
+
+    % relational operators: all six
+    check = a < b
+    check = a > b
+    check = a <= b
+    check = a >= b
+    check = a == b
+    check = a != b
+    check = (a + 1) * 2 >= b - counter.step
+    check = (a < b)
+
+    % assigning to module (nested id) variables
+    flags.big = counter.count > 100
+    flags.done = flags.big
+    flags.done = true
+    flags.big = false
+
+    % if with no else, then if/else
+    if (a >= b) {
+        counter.count = counter.count + counter.step
+    }
+
+    if (counter.count != 0) {
+        a = a - 1
+    } else {
+        a = a + 1
+    }
+
+    % for loops: literals, nested ids, expressions, negative step
+    for (0, 10, 1) {
+        counter.count = counter.count + a * 2
+    }
+
+    for (counter.count, 100 / 2, -1) {
+        b = b - 1
+    }
+
+    for (a + 1, (b * 3), counter.step) {
+        var inner int
+        inner = a
+        result = result + inner
+    }
+
+    % while with a relational guard and a declaration inside the body
+    while (counter.count <= 1000) {
+        var bump int
+        bump = counter.step / 5
+        counter.count = counter.count + bump
+    }
+)

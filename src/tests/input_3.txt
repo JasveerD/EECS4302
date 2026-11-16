@@ -1,0 +1,90 @@
+main(
+    var p bool
+    var q bool
+    var r bool
+    var x int
+    var y int
+    var total int
+
+    p = true
+    q = false
+
+    % logical operators: !, &&, ||, ->, <=>, parentheses, literals
+    r = p
+    r = !p
+    r = !(p && q)
+    r = p && q
+    r = p || q
+    r = p -> q
+    r = p <=> q
+    r = (p || q) && !r
+    r = p && q || r -> p <=> q
+    r = !!p
+    r = true && false
+
+    % relational operations used inside logical ones
+    x = 1
+    y = 20
+    r = x > 5 && y <= 10
+    r = (x == y) <=> (x != y)
+    r = x < y -> p
+
+    % if / else-if chain / else
+    if (p) {
+        x = x + 1
+    }
+
+    if (p && !q) {
+        x = 2
+    } else if (q || r) {
+        x = 3
+    } else if (p -> q) {
+        x = 4
+    } else if (p <=> r) {
+        x = 5
+    } else {
+        x = 6
+    }
+
+    % nested conditionals
+    if (x < y) {
+        if (r) {
+            y = y - 1
+        } else {
+            y = y + 1
+        }
+        var nested bool
+        nested = !r
+    } else if (true) {
+        x = 0
+    }
+
+    % while with a compound guard, nested for and while, declaration in body
+    while (!r && x < 100) {
+        x = x * 2
+        var flag bool
+        flag = x > 50
+        if (flag) {
+            r = true
+        }
+        for (1, x, 2) {
+            total = total + 1
+            while (total < 5) {
+                total = total + 1
+            }
+        }
+    }
+
+    % for with parenthesized and negated parameters
+    for ((x), -(y), 1 + 1) {
+        total = total - 1
+    }
+
+    % empty bodies
+    while (false) {
+    }
+
+    if (r) {
+    } else {
+    }
+)
