@@ -2,14 +2,9 @@ package model;
 
 import antlr.ExprBaseVisitor;
 import antlr.ExprParser;
-import antlr.ExprParser.ExpressionContext;
-import antlr.ExprParser.Module_declarationContext;
-import antlr.ExprParser.Variable_declarationContext;
+import antlr.ExprParser.*;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-
+import java.util.*;
 import org.antlr.v4.runtime.tree.ParseTree;
 
 public class AntlrToProgram extends ExprBaseVisitor<Program> {
