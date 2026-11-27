@@ -4,24 +4,28 @@ grammar Expr;
     package antlr;
 }
 
-prog: (module_declaration)* 'main' '(' (variable_declaration|expression)* ')' EOF #Program
+prog: (module_declaration)* 'main' '{' (variable_declaration|expression)* '}' EOF #Program
     ;
 
 // you can only declare variables in a module, all assignments occur in the main method
-module_declaration: 'module' ID '{' (variable_declaration)* '}' #ModuleDeclaration
+module_declaration: 'module' ID (inherit)? '{' (variable_declaration)* (function_declaration)* '}' #ModuleDeclaration
     ;
+
+inherit: 'inherits' ID;
 
 // variables can be assigned a 'module' type as well
 variable_declaration: 'var' ID type  #VariableDeclaration
     ;
 
-type: 'int' | 'bool'
+type: 'int' | 'bool' | ID
     ;
 
 
 expression: variable_assignment
+    | new_module
     | conditional
     | loop
+    | function
     ;
 
 operation: arithmetic_operation
@@ -63,8 +67,11 @@ relational_operator: '==' | '!=' | '<=' | '>=' | '<' | '>'
 variable_assignment: nested_id '=' operation    #VariableAssignment
     ;
 
+new_module: nested_id '=' 'new' '(' ID ')'      #NewModule
+    ;
+
 // used to retrieve variables from module variables (like class attributes in Java)
-nested_id: ID ('.' ID)?
+nested_id: ID ('.' ID)*
     ;
 
 conditional: if_block ('else' if_block)* ('else' body)?
@@ -84,6 +91,22 @@ for: 'for' '(' arithmetic_operation ',' arithmetic_operation ',' arithmetic_oper
     ;
 
 while: 'while' '(' logical_operation ')'  body
+    ;
+
+function: function_declaration | function_call
+    ;
+
+// if return type is omitted, assume function returns void/null
+function_declaration: 'fn' ID '(' (paramater)* ')' (return_type)? body #FunctionDeclaration
+    ;
+
+return_type: '->' type
+    ;
+
+paramater: ID ':' type
+    ;
+
+function_call: nested_id '(' (nested_id)* ')'  #FunctionCall
     ;
 
 BOOL: 'true' | 'false';

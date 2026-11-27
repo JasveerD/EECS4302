@@ -1,0 +1,27 @@
+module M1 {
+    var m int
+}
+module M2 inherits M1 {
+    var m M1
+}
+module M3 inherits M2 {
+    var m M2
+}
+module M4 inherits M3 {
+    var m M3
+
+    fn new_func(a: int) -> int {
+        if (a > 0) {
+            a = a + 1
+        }
+    }
+
+}
+main {
+    var newmodule M4
+    newmodule = new(M4)
+    newmodule.m = new(M3)
+    newmodule.m.m = new(M2)
+    newmodule.m.m.m = new(M1)
+    newmodule.m.m.m.m = 3
+}

@@ -1,0 +1,14 @@
+module M1 {
+    var a int
+}
+module M2 inherits M1 {}
+module M3 inherits M1 {}
+
+main {
+    var modvar M1
+    modvar = new(M2)
+
+    var modvar2 M3
+    modvar2 = new(M3)
+    modvar2.a = 3
+}
