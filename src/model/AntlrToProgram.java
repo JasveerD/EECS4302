@@ -10,6 +10,7 @@ import org.antlr.v4.runtime.tree.ParseTree;
 public class AntlrToProgram extends ExprBaseVisitor<Program> {
 
     public List<String> semanticErrors; // to be accessed by the main application program
+    public List<String> vars;
     public Map<String, String> varTypes; // variable name -> type, exposed for HTML output
 
     @Override
@@ -31,20 +32,9 @@ public class AntlrToProgram extends ExprBaseVisitor<Program> {
             }
         }
 
-        // expose varTypes so the main app can pass it to the HTML generator
+        // expose vars and varTypes so the main app can pass it to the HTML generator
+        this.vars = exprVisitor.vars;
         this.varTypes = exprVisitor.varTypes;
-
-        // use the AntlrToExpression List and Map to initialize default values for each variable
-        prog.varsInOrder = exprVisitor.vars;
-        for (String var : prog.varsInOrder) {
-            if (exprVisitor.varTypes.get(var).equals("int")) {
-                prog.variables.put(var, 0);
-            } else if (exprVisitor.varTypes.get(var).equals("bool")) {
-                prog.variables.put(var, false);
-            }
-        }
-
-
 
         return prog;
     }

@@ -33,10 +33,9 @@ public class ExpressionApp {
 				System.out.println("Output written to " + outputPath);
 			} else {
 				AntlrToProgram progVisitor = new AntlrToProgram();
-				Program prog = progVisitor.visit(AST);
-
+				progVisitor.visit(AST);
 				HtmlGenerator gen = new HtmlGenerator(fileName, progVisitor.semanticErrors,
-					prog.varsInOrder, progVisitor.varTypes);
+					progVisitor.vars, progVisitor.varTypes);
 				gen.generate(outputPath);
 				System.out.println("Output written to " + outputPath);
 			}
