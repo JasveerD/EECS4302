@@ -68,6 +68,17 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
         } else {
             type = varTypes.get(parts[0]);
         }
+        if (type == null && currModule != null) {
+            String mod = currModule;
+            Set<String> seen = new HashSet<>();
+            while (mod != null && type == null && seen.add(mod)) {
+                Map<String, String> decls = modDecls.get(mod);
+                if (decls != null) {
+                    type = decls.get(parts[0]);
+                }
+                mod = parents.get(mod);
+            }
+        }
 
         // for each segment of the nested id
         for (int i = 1; i < parts.length && type != null; i++) {
@@ -245,12 +256,13 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
                 : this.visit(ctx.function_call());
 
         String declaredType = resolveType(id);
+        String valueType = typeOf(value);
         if (declaredType == null) {
             semanticErrors.add("Error at " + line + "," + column + ": variable `" + id + "` has not been declared");
-        } else {
-            if (!isSubtype(typeOf(value), declaredType)) {
-                semanticErrors.add("Error at " + line + "," + column + ": trying to assign variable of type `" + typeOf(value) + "` to variable of type `" + declaredType + "`");
-            }
+        } else if (valueType == null) {
+            semanticErrors.add("Error at " + line + "," + column + ": trying to assign variable of type `null` to variable of type `" + declaredType + "`");
+        } else if (!declaredType.equals(valueType) && !isSubtype(valueType, declaredType)) {
+            semanticErrors.add("Error at " + line + "," + column + ": trying to assign variable of type `" + valueType + "` to variable of type `" + declaredType + "`");
         }
         assignVar.value = value;
         return assignVar;
@@ -602,12 +614,8 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
 
         if (variableType == null) {
             semanticErrors.add("Error at " + line + "," + column + ": variable `" + id + "` has not been declared");
-        } else if (castType != null && !isSubtype(variableType, castType)) {
-            if (isSubtype(castType, variableType)) {
-                semanticErrors.add("Error at " + line + "," + column + ": cannot downcast `" + id + "` from `" + variableType + "` to subclass `" + castType + "`");
-            } else {
-                semanticErrors.add("Error at " + line + "," + column + ": cannot cast `" + id + "` of type `" + variableType + "` to unrelated type `" + castType + "`");
-            }
+        } else if (castType != null && !isSubtype(castType, variableType) && !isSubtype(variableType, castType)) {
+            semanticErrors.add("Error at " + line + "," + column + ": cannot cast `" + id + "` of type `" + variableType + "` to unrelated type `" + castType + "`");
         }
         return new Cast(id, castType);
     }
