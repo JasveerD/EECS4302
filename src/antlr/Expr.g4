@@ -26,6 +26,7 @@ expression: variable_assignment
     | conditional
     | loop
     | function_call
+    | cast
     ;
 
 operation: nested_id        #LoneVariable
@@ -55,6 +56,7 @@ logical_operation: '(' logical_operation ')'    #ParenthesizedLogical
     | logical_operation '->' logical_operation  #Implication
     | logical_operation '<=>' logical_operation #Biconditional
     | relational_operation                      #RelationalOperationDeclaration
+    | nested_id 'instanceof' type               #InstanceOf
     | BOOL                                      #BooleanLiteral
     | nested_id                                 #BooleanVariable
     ;
@@ -111,6 +113,9 @@ return_statement: 'return' operation   #ReturnStatement
     ;
 
 function_call: nested_id '(' (nested_id)* ')'  #FunctionCall
+    ;
+
+cast: type '(' nested_id ')'
     ;
 
 BOOL: 'true' | 'false';

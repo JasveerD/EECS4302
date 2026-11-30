@@ -48,7 +48,7 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
             if (!modDecls.containsKey(typeToken.ID().getText())) { // if module type hasn't been declared
                 int line = typeToken.ID().getSymbol().getLine();
                 int column = typeToken.ID().getSymbol().getCharPositionInLine() + 1;
-                semanticErrors.add("Error at " + line + "," + column + ": Invalid return type for function `" + id + "`");
+                semanticErrors.add("Error at " + line + "," + column + ": Invalid type `" + typeToken.getText() + "`");
             } else {
                 type = typeToken.ID().getText(); // set return type to module type
             }
@@ -539,8 +539,8 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
         String type = resolveType(id);
 
         if (type == null) {
-            int line = ctx.getStart().getLine();
-            int column = ctx.getStart().getCharPositionInLine() + 1;
+            int line = ctx.nested_id().getStart().getLine();
+            int column = ctx.nested_id().getStart().getCharPositionInLine() + 1;
             semanticErrors.add("Error at " + line + "," + column + ": variable `" + id + "` has not been declared");
             return null;
         } else if (type.equals("int")) {
@@ -549,6 +549,33 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
             return new BooleanVariable(id);
         }
         return new ModuleVariable(id, type);
+    }
+
+    @Override
+    public Expression visitInstanceOf(InstanceOfContext ctx) {
+        String id = ctx.nested_id().getText();
+        int line = ctx.nested_id().getStart().getLine();
+        int column = ctx.nested_id().getStart().getCharPositionInLine() + 1;
+        String type = resolveType(id);
+
+        if (type == null) {
+            semanticErrors.add("Error at " + line + "," + column + ": variable `" + id + "` has not been declared");
+        }
+
+        String compareType = validateType(id, ctx.type());
+        if (compareType != null) {
+            // throw an error if the variable is not part of the same inheritance chain as the type
+            if (!isSubtype(type, compareType) && !isSubtype(compareType, type)) {
+                semanticErrors.add("Error at " + line + "," + column + ": incompatible types `" + type + "` and `" + compareType + "`");
+            } else {
+                // return true if the variable is equal to or a subtype of the listed type
+                if (isSubtype(type, compareType)) {
+                    return new BooleanLiteral(true);
+                }
+            }
+        }
+
+        return new BooleanLiteral(false);
     }
 
 }
