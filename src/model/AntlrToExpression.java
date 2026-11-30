@@ -68,6 +68,7 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
         } else {
             type = varTypes.get(parts[0]);
         }
+        // if variables haven't been declared as a function parameter, but you are checking insed a module declaration, check if the variable has been declared as a module attribute
         if (type == null && currModule != null) {
             String mod = currModule;
             Set<String> seen = new HashSet<>();
@@ -259,9 +260,9 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
         String valueType = typeOf(value);
         if (declaredType == null) {
             semanticErrors.add("Error at " + line + "," + column + ": variable `" + id + "` has not been declared");
-        } else if (valueType == null) {
+        } else if (valueType == null) {		// handle null value assignment
             semanticErrors.add("Error at " + line + "," + column + ": trying to assign variable of type `null` to variable of type `" + declaredType + "`");
-        } else if (!declaredType.equals(valueType) && !isSubtype(valueType, declaredType)) {
+        } else if (!declaredType.equals(valueType) && !isSubtype(valueType, declaredType)) {	// throw error if assigned value is not a subtype of declared variable
             semanticErrors.add("Error at " + line + "," + column + ": trying to assign variable of type `" + valueType + "` to variable of type `" + declaredType + "`");
         }
         assignVar.value = value;
@@ -431,25 +432,62 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
 
     @Override
     public Expression visitFor(ForContext ctx) {
-        List<ArithmeticOperation> loopParams = new ArrayList<>();
-        for (Arithmetic_operationContext op : ctx.arithmetic_operation()) {
-            loopParams.add((ArithmeticOperation) this.visit(op));   // instantiates the start, end, and step vars
-        }
+        For forloop = new For();
+        // for (Any_statementContext child : ctx.any_statement()) {
+        //     loopParams.add((ArithmeticOperation) this.visit(op));   // instantiates the start, end, and step vars
+        // }
+        Expression initialization = this.visit(ctx.any_statement(0));
+        if (!(initialization instanceof Assignment)) {
+            int line = ctx.any_statement(0).getStart().getLine();
+            int column = ctx.any_statement(0).getStart().getCharPositionInLine() + 1;
+            semanticErrors.add("Error at " + line + "," + column + ": loop initialization must be a variable assignment");
+        } else {
+            forloop.initialization = (Assignment) initialization;
+            String loopVariable = ((Assignment) initialization).id;
+            if (!resolveType(loopVariable).equals("int")) {
+                int line = ctx.any_statement(0).getStart().getLine();
+                int column = ctx.any_statement(0).getStart().getCharPositionInLine() + 1;
+                semanticErrors.add("Error at " + line + "," + column + ": loop counter must be an integer variable");
+            } else {
+                Expression condition = this.visit(ctx.any_statement(1));
+                if (!(condition instanceof LogicalOperation)) {
+                    int line = ctx.any_statement(0).getStart().getLine();
+                    int column = ctx.any_statement(0).getStart().getCharPositionInLine() + 1;
+                    semanticErrors.add("Error at " + line + "," + column + ": loop condition must be a logical expression");
+                } else {
+                    forloop.condition = (LogicalOperation) condition;
+                    Expression iteration = this.visit(ctx.any_statement(2));
+                    if (!(iteration instanceof Assignment)) {
+                        int line = ctx.any_statement(2).getStart().getLine();
+                        int column = ctx.any_statement(2).getStart().getCharPositionInLine() + 1;
+                        semanticErrors.add("Error at " + line + "," + column + ": loop iteration must be a variable assignment");
+                    } else {
+                        int line = ctx.any_statement(2).getStart().getLine();
+                        int column = ctx.any_statement(2).getStart().getCharPositionInLine() + 1;
+                        if (!((Assignment) iteration).id.equals(loopVariable)) {
+                            semanticErrors.add("Error at " + line + "," + column + ": loop iteration must use loop counter");
+                        } else if (!(((Assignment) iteration).value instanceof ArithmeticOperation)) {
+                            semanticErrors.add("Error at " + line + "," + column + ": loop counter must iterate using an arithmetic expression");
+                        } else {
+                            for (ParseTree child : ctx.body().children) {
+                                if (child instanceof Variable_declarationContext || child instanceof ExpressionContext) {
+                                    forloop.expressions.add(this.visit(child));
+                                }
+                            }
 
-        For forloop = new For(loopParams.get(0), loopParams.get(1), loopParams.get(2));
-
-        for (ParseTree child : ctx.body().children) {
-            if (child instanceof Variable_declarationContext || child instanceof ExpressionContext) {
-                forloop.expressions.add(this.visit(child));
+                            return forloop;
+                        }
+                    }
+                }
             }
         }
 
-        return forloop;
+        return new For();
     }
 
     @Override
     public Expression visitWhile(WhileContext ctx) {
-        Expression guard = this.visit(ctx.operation());
+        Expression guard = this.visit(ctx.any_statement());
         if (!(guard instanceof LogicalOperation)) {
             semanticErrors.add("Error at " + ctx.getStart().getLine() + "," + (ctx.getStart().getCharPositionInLine() + 1) + ": loop guard must be a logical expression");
         } else {

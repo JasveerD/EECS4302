@@ -20,9 +20,16 @@ module M4 inherits M3 {
 }
 main {
     var newmodule M4
+    var b int
     newmodule = new(M4)
     newmodule.m = new(M3)
     newmodule.m.m = new(M2)
     newmodule.m.m.m = new(M1)
     newmodule.m.m.m.m = 3
+    if (1 + 2) {
+        b = 4
+    }
+    while (1 + 1) {
+        b = b + 1
+    }
 }

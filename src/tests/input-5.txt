@@ -11,4 +11,24 @@ main {
     var modvar2 M3
     modvar2 = new(M3)
     modvar2.a = 3
+
+    for (modvar = modvar2; modvar < 5; modvar = modvar + 1) {}
+
+    var counter int
+
+    for (counter; counter < 5; counter = counter + 1) {}
+
+    for (counter = 0; counter; counter = counter + 1) {}
+
+    for (counter = 0; counter < 5; counter) {}
+
+    for (counter = 0; counter < 5; counter = counter + 1) {}
+
+    counter = 3
+    if (counter == 3) {
+        var ifVar1 int
+        var ifVar2 bool
+    } else if (counter == 4) {
+        var ifVar3 M1
+    }
 }

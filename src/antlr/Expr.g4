@@ -7,6 +7,12 @@ grammar Expr;
 prog: (module_declaration)* 'main' '{' (variable_declaration|expression)* '}' EOF #Program
     ;
 
+any_statement: module_declaration
+    | variable_declaration
+    | expression
+    | operation
+    ;
+
 // you can only declare variables in a module, all assignments occur in the main method
 module_declaration: 'module' ID (inherit)? '{' (variable_declaration)* (function_declaration)* '}' #ModuleDeclaration
     ;
@@ -80,7 +86,7 @@ nested_id: ID ('.' ID)*
 conditional: if_block ('else' if_block)* ('else' body)?
     ;
 
-if_block: 'if' '(' operation ')' body   #IfBlock
+if_block: 'if' '(' any_statement ')' body   #IfBlock
     ;
 
 body: '{' (variable_declaration|expression)* '}'
@@ -90,10 +96,10 @@ loop: for | while
     ;
 
 // takes a starting number, an ending number, and an increment/decrement value
-for: 'for' '(' arithmetic_operation ',' arithmetic_operation ',' arithmetic_operation ')' body
+for: 'for' '(' any_statement ';' any_statement ';' any_statement ')' body
     ;
 
-while: 'while' '(' operation ')'  body
+while: 'while' '(' any_statement ')'  body
     ;
 
 // if return type is omitted, assume function returns void/null
