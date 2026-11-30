@@ -15,7 +15,6 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
     public Map<String, String> varTypes;    // Map var name to type
     private List<String> semanticErrors;
     private Map<String, Map<String, String>> modDecls;  // stores declared modules and their variables/functions
-    private Map<String, String> modInstances;   // used to keep track of initially assigned module types for casting
     private Map<String, FunctionDeclaration> funcs; // stores functions so the parameters can be pulled into scope to verify the signature is correct when calling the function after declaration
     private Map<String, String> parents;    // maps a module to its parent
 
@@ -42,7 +41,7 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
         return null;
     }
 
-    private String validateType(String id, TypeContext typeToken) {
+    private String validateType(TypeContext typeToken) {
         String type = null;
         if (typeToken.ID() != null) { // returning module type, instead of int/bool
             if (!modDecls.containsKey(typeToken.ID().getText())) { // if module type hasn't been declared
@@ -142,7 +141,7 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
     @Override
     public Expression visitVariableDeclaration(VariableDeclarationContext ctx) {
         String id = ctx.ID().getText();
-        String type = validateType(id, ctx.type());
+        String type = validateType(ctx.type());
 
         int line = ctx.ID().getSymbol().getLine();
         int column = ctx.ID().getSymbol().getCharPositionInLine() + 1;
@@ -174,14 +173,16 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
         String id = ctx.ID().getText();
         FunctionDeclaration newFunc = new FunctionDeclaration(id);
         if (ctx.return_type() != null) { // if function not void
-            newFunc.returnType = validateType(id, ctx.return_type().type());
+            newFunc.returnType = validateType(ctx.return_type().type());
+        } else {
+            newFunc.returnType = "void";
         }
 
         for (ParamaterContext paramCtx : ctx.paramater()) {
             String paramId = paramCtx.ID().getText();
             int paramIdLine = paramCtx.ID().getSymbol().getLine();
             int paramIdColumn = paramCtx.ID().getSymbol().getCharPositionInLine() + 1;
-            String paramType = validateType(paramId, paramCtx.type());
+            String paramType = validateType(paramCtx.type());
 
             if (newFunc.params.contains(paramId)) { // if more than 1 parameter declared with the same name
                 semanticErrors.add("Error at " + paramIdLine + "," + paramIdColumn + ": Parameter " + paramId + " for function " + id + " has already been declared");
@@ -221,7 +222,7 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
             } else {
                 ReturnStatementContext returnedStatement = (ReturnStatementContext) ctx.func_body().return_statement();
                 String returnedStatementType = typeOf(this.visit(returnedStatement.operation()));
-                if (newFunc.returnType != returnedStatementType) {
+                if (!newFunc.returnType.equals(returnedStatementType)) {
                     semanticErrors.add("Error at " + line + "," + column + ": function + `" + id + "` has a return type of `" + newFunc.returnType + "`, but returns an expression of type `" + returnedStatementType + "`");
                 }
             }
@@ -246,7 +247,7 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
         if (declaredType == null) {
             semanticErrors.add("Error at " + line + "," + column + ": variable `" + id + "` has not been declared");
         } else {
-            if (declaredType != typeOf(value)) {
+            if (!declaredType.equals(typeOf(value))) {
                 semanticErrors.add("Error at " + line + "," + column + ": trying to assign variable of type `" + typeOf(value) + "` to variable of type `" + declaredType + "`");
             }
         }
@@ -297,7 +298,7 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
         if (type == null) {
             semanticErrors.add("Error at " + line + "," + column + ": variable `" + id + "` has not been declared");
         } else if (!type.equals("int")) {
-            semanticErrors.add("Error at " + line + "," + column + ": type mismatch, trying to assign a boolean to an int");
+            semanticErrors.add("Error at " + line + "," + column + ": type mismatch, trying to assign a non-int to an int");
         }
         return new IntegerVariable(ctx.getText());
     }
@@ -367,12 +368,12 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
         String id = ctx.getText();
         String type = resolveType(id);
         int line = ctx.getStart().getLine();
-        int column = ctx.getStart().getCharPositionInLine();
+        int column = ctx.getStart().getCharPositionInLine() + 1;
 
         if (type == null) {
             semanticErrors.add("Error at " + line + "," + column + ": variable `" + id + "` has not been declared");
         } else if (!type.equals("bool")) {
-            semanticErrors.add("Error at " + line + "," + column + ": type mismatch, trying to assign an int to a boolean");
+            semanticErrors.add("Error at " + line + "," + column + ": type mismatch, trying to assign a non-boolean to a boolean");
         }
         return new BooleanVariable(ctx.getText());
     }
@@ -398,15 +399,21 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
 
     @Override
     public Expression visitIfBlock(IfBlockContext ctx) {
-        LogicalOperation guard = (LogicalOperation) this.visit(ctx.getChild(2));
-        List<Expression> expressions = new ArrayList<>();
-        for (int i = 0; i < ctx.getChild(4).getChildCount(); i++) {
-            ParseTree child = ctx.getChild(4).getChild(i);
-            if (child instanceof Variable_declarationContext || child instanceof ExpressionContext) {
-                expressions.add(this.visit(child));
+        Expression guard = this.visit(ctx.getChild(2));
+        if (!(guard instanceof LogicalOperation)) {
+            semanticErrors.add("Error at " + ctx.getStart().getLine() + "," + (ctx.getStart().getCharPositionInLine() + 1) + ": if statement condition must be a logical expression");
+        } else {
+            LogicalOperation logicalGuard = (LogicalOperation) guard;
+            List<Expression> expressions = new ArrayList<>();
+            for (int i = 0; i < ctx.getChild(4).getChildCount(); i++) {
+                ParseTree child = ctx.getChild(4).getChild(i);
+                if (child instanceof Variable_declarationContext || child instanceof ExpressionContext) {
+                    expressions.add(this.visit(child));
+                }
             }
+            return new IfBlock(logicalGuard, expressions);
         }
-        return new IfBlock(guard, expressions);
+        return new IfBlock(null, null);
     }
 
     @Override
@@ -429,15 +436,20 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
 
     @Override
     public Expression visitWhile(WhileContext ctx) {
-        While whileloop = new While((LogicalOperation) this.visit(ctx.logical_operation()));
-
-        for (ParseTree child : ctx.body().children) {
-            if (child instanceof Variable_declarationContext || child instanceof ExpressionContext) {
-                whileloop.expressions.add(this.visit(child));
+        Expression guard = this.visit(ctx.operation());
+        if (!(guard instanceof LogicalOperation)) {
+            semanticErrors.add("Error at " + ctx.getStart().getLine() + "," + (ctx.getStart().getCharPositionInLine() + 1) + ": loop guard must be a logical expression");
+        } else {
+            LogicalOperation logicalGuard = (LogicalOperation) guard;
+            While whileloop = new While(logicalGuard);
+            for (ParseTree child : ctx.body().children) {
+                if (child instanceof Variable_declarationContext || child instanceof ExpressionContext) {
+                    whileloop.expressions.add(this.visit(child));
+                }
             }
+            return whileloop;
         }
-
-        return whileloop;
+        return new While(null);
     }
 
     @Override
@@ -458,6 +470,7 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
         } else if (!isSubtype(type, declaredType)) {
             semanticErrors.add("Error at " + idLine + "," + idColumn + ": type mismatch, cannot assign module `" + type + "` to a variable of type `" + declaredType + "`");
         }
+
         return new ModuleVariable(id, type);
     }
 
@@ -516,7 +529,7 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
                     int argLine = arg.getStart().getLine();
                     int argColumn = arg.getStart().getCharPositionInLine() + 1;
                     String argType = resolveType(arg.getText());
-                    String param = currFunc.params.get(i);
+                    String param = funcDecl.params.get(i);
                     if (argType == null) {
                         semanticErrors.add("Error at " + argLine + "," + argColumn + ": Argument `" + arg.getText() + "` has not been declared");
                     } else {
@@ -562,7 +575,7 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
             semanticErrors.add("Error at " + line + "," + column + ": variable `" + id + "` has not been declared");
         }
 
-        String compareType = validateType(id, ctx.type());
+        String compareType = validateType(ctx.type());
         if (compareType != null) {
             // throw an error if the variable is not part of the same inheritance chain as the type
             if (!isSubtype(type, compareType) && !isSubtype(compareType, type)) {
@@ -576,6 +589,18 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
         }
 
         return new BooleanLiteral(false);
+    }
+
+    @Override
+    public Expression visitCast(CastContext ctx) {
+        String castType = validateType(ctx.type());
+        if (castType != null) {
+            String variableType = resolveType(ctx.nested_id().getText());
+            if (!isSubtype(variableType, castType)) {
+                semanticErrors.add("Error at " + ctx.getStart().getLine() + "," + (ctx.getStart().getCharPositionInLine() + 1) + ": cannot downcast to a subclass lower than declared type");
+            }
+        }
+        return null;
     }
 
 }

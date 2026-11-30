@@ -26,10 +26,10 @@ expression: variable_assignment
     | conditional
     | loop
     | function_call
-    | cast
     ;
 
 operation: nested_id        #LoneVariable
+    | cast                  #CastExpression
     | arithmetic_operation  #ArithmeticOperation
     | logical_operation     #LogicalOperation
     ;
@@ -80,7 +80,7 @@ nested_id: ID ('.' ID)*
 conditional: if_block ('else' if_block)* ('else' body)?
     ;
 
-if_block: 'if' '(' logical_operation ')' body   #IfBlock
+if_block: 'if' '(' operation ')' body   #IfBlock
     ;
 
 body: '{' (variable_declaration|expression)* '}'
@@ -93,7 +93,7 @@ loop: for | while
 for: 'for' '(' arithmetic_operation ',' arithmetic_operation ',' arithmetic_operation ')' body
     ;
 
-while: 'while' '(' logical_operation ')'  body
+while: 'while' '(' operation ')'  body
     ;
 
 // if return type is omitted, assume function returns void/null
