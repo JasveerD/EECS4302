@@ -12,23 +12,23 @@ main {
     modvar2 = new(M3)
     modvar2.a = 3
 
-    for (modvar = modvar2; modvar < 5; modvar = modvar + 1) {}
+    for (modvar = modvar2; modvar < 5; modvar = modvar + 1) {}  % ERROR, loop counter must be integer variable
 
     var counter int
 
-    for (counter; counter < 5; counter = counter + 1) {}
+    for (counter; counter < 5; counter = counter + 1) {}        % ERROR, loop initialization must be a variable assignment
 
-    for (counter = 0; counter; counter = counter + 1) {}
+    for (counter = 0; counter; counter = counter + 1) {}        % ERROR, loop condition must be a logical operation
 
-    for (counter = 0; counter < 5; counter) {}
+    for (counter = 0; counter < 5; counter) {}                  % ERROR, loop iteration must be a variable assignment
 
-    for (counter = 0; counter < 5; counter = counter + 1) {}
+    for (counter = 0; counter < 5; counter = counter + 1) {}    % no error
 
     counter = 3
     if (counter == 3) {
         var ifVar1 int
         var ifVar2 bool
-    } else if (counter == 4) {
+    } else if (counter + 1) {   % ERROR, if statement condition must be logical expression (ifVar3 never gets declared because of the error)
         var ifVar3 M1
     }
 }

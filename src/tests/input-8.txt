@@ -14,7 +14,7 @@ module Child inherits Base {
     }
 }
 
-% error: inheriting from an undeclared module
+% ERROR: inheriting from an undeclared module
 module Bad inherits NonExistent {
     var y int
 }
@@ -32,14 +32,14 @@ main {
     % valid: polymorphic assignment (Child is a Base)
     b = c
 
-    % error: cannot assign supertype to subtype variable
+    % ERROR: cannot assign supertype to subtype variable
     var c2 Child
     c2 = new(Base)
 
-    % error: type mismatch - assigning bool to int field
+    % ERROR: type mismatch - assigning bool to int field
     b.x = true
 
-    % error: type mismatch - assigning int to bool field
+    % ERROR: type mismatch - assigning int to bool field
     c.flag = 42
 
     % valid function calls

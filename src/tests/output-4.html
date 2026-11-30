@@ -17,9 +17,12 @@
 </head>
 <body>
   <h1>Result of Type Checking</h1>
-  <p class="file-name">Input file: <strong>src/tests/input-4.txt</strong></p>
+  <p class="file-name">Input file: <strong>tests/input-4.txt</strong></p>
   <h2>Errors</h2>
-  <p class="success">No type errors found.</p>
+  <ul class="error-list">
+    <li class="error-item">Error at 30,5: if statement condition must be a logical expression</li>
+    <li class="error-item">Error at 33,5: loop guard must be a logical expression</li>
+  </ul>
   <h2>Declared Variables</h2>
   <table>
     <tr><th>Variable</th><th>Type</th></tr>
@@ -29,8 +32,9 @@
     <tr><td>M4.m</td><td>M3</td></tr>
     <tr><td>M4.new_func()</td><td>int</td></tr>
     <tr><td>newmodule</td><td>M4</td></tr>
+    <tr><td>b</td><td>int</td></tr>
   </table>
   <hr>
-  <p>Total errors: 0</p>
+  <p>Total errors: 2</p>
 </body>
 </html>
