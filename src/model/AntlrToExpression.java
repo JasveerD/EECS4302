@@ -15,13 +15,13 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
     public Map<String, String> varTypes;    // Map var name to type
     private List<String> semanticErrors;
     private Map<String, Map<String, String>> modDecls;  // stores declared modules and their variables/functions
+    private Map<String, String> modInstances;   // used to keep track of initially assigned module types for casting
     private Map<String, FunctionDeclaration> funcs; // stores functions so the parameters can be pulled into scope to verify the signature is correct when calling the function after declaration
-    private Map<String, String> parents;
+    private Map<String, String> parents;    // maps a module to its parent
 
     // these are used to keep track of scope
     private String currModule;
-    public List<String> params;
-    public Map<String, String> paramTypes;
+    private FunctionDeclaration currFunc;
 
     public AntlrToExpression(List<String> semanticErrors) {
         this.vars = new ArrayList<>();
@@ -31,8 +31,15 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
         this.funcs = new HashMap<>();
         this.parents = new HashMap<>();
         this.currModule = null;
-        this.params = null;
-        this.paramTypes = null;
+        this.currFunc = null;
+    }
+
+    private String typeOf(Expression value) {
+        if (value instanceof ModuleVariable) return ((ModuleVariable) value).type;
+        if (value instanceof FunctionCall) return ((FunctionCall) value).returnType;
+        if (value instanceof ArithmeticOperation) return "int";
+        if (value instanceof LogicalOperation) return "bool";
+        return null;
     }
 
     private String validateType(String id, TypeContext typeToken) {
@@ -55,21 +62,27 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
         // split dotted variable name
         String[] parts = path.split("\\.");
         String type;
-        if (params != null && paramTypes.containsKey(parts[0])) {
-            type = paramTypes.get(parts[0]);
+        // if variable id is a function parameter, assign it the type from the declared parameter, otherwise search for it in the main function's list of variables
+        if (currFunc != null && currFunc.paramTypes.containsKey(parts[0])) {
+            type = currFunc.paramTypes.get(parts[0]);
         } else {
             type = varTypes.get(parts[0]);
         }
 
+        // for each segment of the nested id
         for (int i = 1; i < parts.length && type != null; i++) {
             String found = null;
             Set<String> seen = new HashSet<>();
             // look for the field in this module, then in each parent module
-            for (String m = type; m != null && found == null && seen.add(m); m = parents.get(m)) {
-                Map<String, String> decls = modDecls.get(m);
+            while (type != null && found == null && seen.add(type)) {
+                // retrieve the list of declared variables within the module "type"
+                // if the module exists, let found equal the variable/module type of the current ID segment (parts[i]) from that module type
+                Map<String, String> decls = modDecls.get(type);
                 if (decls != null) {
                     found = decls.get(parts[i]);
                 }
+                // assign type to be its module type superclass and search for the ID segment parts[i] in that scope if not found in current scope of module "type"
+                type = parents.get(type);
             }
             type = found;
         }
@@ -77,7 +90,9 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
     }
 
     private boolean isSubtype(String subtype, String supertype) {
-        while (subtype != null) {
+        // prevents against circular inheritance
+        Set<String> seen = new HashSet<>();
+        while (subtype != null && seen.add(subtype)) {
             if (supertype.equals(subtype)) {
                 return true;
             }
@@ -132,7 +147,7 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
         int line = ctx.ID().getSymbol().getLine();
         int column = ctx.ID().getSymbol().getCharPositionInLine() + 1;
 
-        if (params != null && params.contains(id)) { // if more than 1 parameter declared with the same name
+        if (currFunc != null && currFunc.params.contains(id)) { // if more than 1 parameter declared with the same name
             semanticErrors.add("Error at " + line + "," + column + ": Variable `" + id + "` was already declared as a function parameter");
         }
 
@@ -158,9 +173,8 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
     public Expression visitFunctionDeclaration(FunctionDeclarationContext ctx) {
         String id = ctx.ID().getText();
         FunctionDeclaration newFunc = new FunctionDeclaration(id);
-        String type = null;
         if (ctx.return_type() != null) { // if function not void
-            type = validateType(id, ctx.return_type().type());
+            newFunc.returnType = validateType(id, ctx.return_type().type());
         }
 
         for (ParamaterContext paramCtx : ctx.paramater()) {
@@ -176,56 +190,67 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
             newFunc.paramTypes.put(paramId, paramType);
         }
 
+        // add function to global list of variables, and the module's scope
+        modDecls.get(currModule).put(id, newFunc.returnType);
+        id = currModule + "." + id + "()";
+
+        vars.add(id);
+        varTypes.put(id, newFunc.returnType);
+        funcs.put(id, newFunc);
+
         // used to check if expressions in function body reference
         // function params that aren't declared in the body
-        params = newFunc.params;
-        paramTypes = newFunc.paramTypes;
-        for (ParseTree child : ctx.body().children) {   // visit all declarations and expressions
+        currFunc = newFunc;
+        for (ParseTree child : ctx.func_body().children) {   // visit all declarations and expressions
             if (child instanceof Variable_declarationContext || child instanceof ExpressionContext) {
                 newFunc.expressions.add(this.visit(child));
             }
         }
 
-        if (currModule != null) { // add function to global list of variables, and the module's scope
-            modDecls.get(currModule).put(id, type);
-            id = currModule + "." + id + "()";
+        if (ctx.func_body().return_statement() == null) {   // if no return statement
+            if (newFunc.returnType != null) {     // function not void
+                int line = ctx.ID().getSymbol().getLine();
+                int column = ctx.ID().getSymbol().getCharPositionInLine() + 1;
+                semanticErrors.add("Error at " + line + "," + column + ": function `" + id + "` must return a value of type `" + newFunc.returnType + "`");
+            }
+        } else {
+            int line = ctx.func_body().return_statement().getStart().getLine();
+            int column = ctx.func_body().return_statement().getStart().getCharPositionInLine() + 1;
+            if (newFunc.returnType == null) {
+                semanticErrors.add("Error at " + line + "," + column + ": function `" + id + "` returns a value, but is declared as `void`");
+            } else {
+                ReturnStatementContext returnedStatement = (ReturnStatementContext) ctx.func_body().return_statement();
+                String returnedStatementType = typeOf(this.visit(returnedStatement.operation()));
+                if (newFunc.returnType != returnedStatementType) {
+                    semanticErrors.add("Error at " + line + "," + column + ": function + `" + id + "` has a return type of `" + newFunc.returnType + "`, but returns an expression of type `" + returnedStatementType + "`");
+                }
+            }
         }
-        vars.add(id);
-        varTypes.put(id, type);
-        funcs.put(id, newFunc);
 
-        params = null;
-        paramTypes = null;
+        currFunc = null;
         return newFunc;
     }
 
     @Override
     public Expression visitVariableAssignment(VariableAssignmentContext ctx) {
         String id = ctx.nested_id().getText();
-        Assignment assignVar = new Assignment(id);
-
-        // a lone variable assignment (x = y) would default to evaluating y as arithmetic based on the grammar
-        // explicitly check whether it is the case before visiting it normally
-        String rhs = ctx.operation().getText();
-        Expression value;
-        if ("bool".equals(varTypes.get(rhs))) {
-            value = new BooleanVariable(rhs);
-        } else {
-            value = this.visit(ctx.operation());
-        }
-
         int line = ctx.nested_id().getStart().getLine();
         int column = ctx.nested_id().getStart().getCharPositionInLine() + 1;
+        Assignment assignVar = new Assignment(id);
+
+        Expression value = (ctx.operation() != null)
+                ? this.visit(ctx.operation())
+                : this.visit(ctx.function_call());
+
         String declaredType = resolveType(id);
         if (declaredType == null) {
             semanticErrors.add("Error at " + line + "," + column + ": variable `" + id + "` has not been declared");
-        } else if (value instanceof ArithmeticOperation && !declaredType.equals("int")) {
-            semanticErrors.add("Error at " + line + "," + column + ": type mismatch, trying to assign an int to a boolean");
-        } else if ((value instanceof LogicalOperation) && !declaredType.equals("bool")) {
-            semanticErrors.add("Error at " + line + "," + column + ": type mismatch, trying to assign a boolean to an int");
+        } else {
+            if (declaredType != typeOf(value)) {
+                semanticErrors.add("Error at " + line + "," + column + ": trying to assign variable of type `" + typeOf(value) + "` to variable of type `" + declaredType + "`");
+            }
         }
         assignVar.value = value;
-
         return assignVar;
     }
 
@@ -427,21 +452,103 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
         int typeColumn = ctx.ID().getSymbol().getCharPositionInLine() + 1;
 
         if (!modDecls.containsKey(type)) {
-            semanticErrors.add("Error at " + typeLine + "," + typeColumn + 1 + ": module type `" + type + "` has not been declared");
+            semanticErrors.add("Error at " + typeLine + "," + typeColumn + ": module type `" + type + "` has not been declared");
         } else if (declaredType == null) {
-            semanticErrors.add("Error at " + idLine + "," + idColumn + 1 + ": variable `" + id + "` has not been declared");
+            semanticErrors.add("Error at " + idLine + "," + idColumn + ": variable `" + id + "` has not been declared");
         } else if (!isSubtype(type, declaredType)) {
-            semanticErrors.add("Error at " + idLine + "," + idColumn + 1 + ": type mismatch, cannot assign module `" + type + "` to a variable of type `" + declaredType + "`");
+            semanticErrors.add("Error at " + idLine + "," + idColumn + ": type mismatch, cannot assign module `" + type + "` to a variable of type `" + declaredType + "`");
         }
         return new ModuleVariable(id, type);
     }
 
-    // @Override
-    // public Expression visitFunctionCall(FunctionCallContext ctx) {
-    //     if (ctx.ne)
-    //
-    //
-    // 	return null;
-    // }
+    private String getFunctionType(String type, String name) {
+        // prevents against circular nesting of attributes
+        Set<String> seen = new HashSet<>();
+        while (type != null && seen.add(type)) {
+            String key = type + "." + name + "()";
+            if (funcs.containsKey(key)) {
+                return key;
+            }
+            type = parents.get(type);
+        }
+        return null;
+    }
+
+    @Override
+    public Expression visitFunctionCall(FunctionCallContext ctx) {
+        String nestedId = ctx.nested_id().get(0).getText();
+        int nestedIdLine = ctx.nested_id().get(0).getStart().getLine();
+        int nestedIdColumn = ctx.nested_id().get(0).getStart().getCharPositionInLine() + 1;
+        String moduleName = null;
+        String moduleType = null;
+        String funcName = null;
+        String fullFuncName = null;
+
+        int dot = nestedId.lastIndexOf('.');
+        if (dot == -1) {
+            semanticErrors.add("Error at " + nestedIdLine + "," + nestedIdColumn + ": Function name must be called from an instantiated module variable");
+        } else {
+            // separate the nested ID into the last segment (function's name) and the rest (nested ID resulting in module variable)
+            moduleName = nestedId.substring(0, dot);
+            moduleType = resolveType(moduleName);
+            funcName = nestedId.substring(dot + 1);
+            if (moduleType == null) {
+                semanticErrors.add("Error at " + nestedIdLine + "," + nestedIdColumn + ": Variable `" + moduleName + "` has not been declared");
+            } else {
+                // for function call m1.func1(), use the type of the module to search for the function in its scope and find its associated return type
+                fullFuncName = getFunctionType(moduleType, funcName);   // in form of "<nestedID>.funcName()"
+                if (fullFuncName == null) {
+                    semanticErrors.add("Error at " + nestedIdLine + "," + nestedIdColumn + ": Function `" + funcName + "` has not been declared");
+                }
+            }
+        }
+
+        if (fullFuncName != null) {
+            // bring the declared function into scope to compare arguments with declared parameters
+            FunctionDeclaration funcDecl = funcs.get(fullFuncName);
+            // subtract one from size because the function call's ID also uses a nested_id
+            if (ctx.nested_id().size() - 1 != funcDecl.params.size()) {
+                semanticErrors.add("Error at " + nestedIdLine + "," + nestedIdColumn + ": Number of arguments (" + (ctx.nested_id().size() - 1) + ") doesn't match number of declared parameters for function " + fullFuncName + " (" + funcDecl.params.size() + ")");
+            } else {
+                for (int i = 0; i < funcDecl.params.size(); i++) {
+                    // nested_id of params have to be offset because of the function call's id
+                    Nested_idContext arg = ctx.nested_id().get(i + 1);
+                    int argLine = arg.getStart().getLine();
+                    int argColumn = arg.getStart().getCharPositionInLine() + 1;
+                    String argType = resolveType(arg.getText());
+                    String param = currFunc.params.get(i);
+                    if (argType == null) {
+                        semanticErrors.add("Error at " + argLine + "," + argColumn + ": Argument `" + arg.getText() + "` has not been declared");
+                    } else {
+                        String paramType = funcDecl.paramTypes.get(param);
+                        if (!argType.equals(paramType)) {
+                            semanticErrors.add("Error at " + argLine + "," + argColumn + ": Argument `" + arg.getText() + "` of type `" + argType + "` doesn't match parameter `" + param + "` of type `" + paramType + "`");
+                        }
+                    }
+                }
+                return new FunctionCall(moduleType, funcDecl.returnType);
+            }
+        }
+
+    	return new FunctionCall(null, null);
+    }
+
+    @Override
+    public Expression visitLoneVariable(LoneVariableContext ctx) {
+        String id = ctx.nested_id().getText();
+        String type = resolveType(id);
+
+        if (type == null) {
+            int line = ctx.getStart().getLine();
+            int column = ctx.getStart().getCharPositionInLine() + 1;
+            semanticErrors.add("Error at " + line + "," + column + ": variable `" + id + "` has not been declared");
+            return null;
+        } else if (type.equals("int")) {
+            return new IntegerVariable(id);
+        } else if (type.equals("bool")) {
+            return new BooleanVariable(id);
+        }
+        return new ModuleVariable(id, type);
+    }
 
 }

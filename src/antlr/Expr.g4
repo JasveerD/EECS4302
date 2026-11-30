@@ -25,11 +25,12 @@ expression: variable_assignment
     | new_module
     | conditional
     | loop
-    | function
+    | function_call
     ;
 
-operation: arithmetic_operation
-    | logical_operation
+operation: nested_id        #LoneVariable
+    | arithmetic_operation  #ArithmeticOperation
+    | logical_operation     #LogicalOperation
     ;
 
 // visitNegative will be treated as a special case of Subtraction
@@ -64,7 +65,7 @@ relational_operation: arithmetic_operation relational_operator arithmetic_operat
 relational_operator: '==' | '!=' | '<=' | '>=' | '<' | '>'
     ;
 
-variable_assignment: nested_id '=' operation    #VariableAssignment
+variable_assignment: nested_id '=' (operation|function_call)    #VariableAssignment
     ;
 
 new_module: nested_id '=' 'new' '(' ID ')'      #NewModule
@@ -93,17 +94,20 @@ for: 'for' '(' arithmetic_operation ',' arithmetic_operation ',' arithmetic_oper
 while: 'while' '(' logical_operation ')'  body
     ;
 
-function: function_declaration | function_call
+// if return type is omitted, assume function returns void/null
+function_declaration: 'fn' ID '(' (paramater)* ')' (return_type)? func_body #FunctionDeclaration
     ;
 
-// if return type is omitted, assume function returns void/null
-function_declaration: 'fn' ID '(' (paramater)* ')' (return_type)? body #FunctionDeclaration
+paramater: ID ':' type
     ;
 
 return_type: '->' type
     ;
 
-paramater: ID ':' type
+func_body: '{' (variable_declaration|expression)* return_statement? '}'
+    ;
+
+return_statement: 'return' operation   #ReturnStatement
     ;
 
 function_call: nested_id '(' (nested_id)* ')'  #FunctionCall

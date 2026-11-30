@@ -10,11 +10,13 @@ public class FunctionDeclaration extends Expression {
     public List<String> params;
     public Map<String, String> paramTypes;
     public List<Expression> expressions;
+    public String returnType;
 
     public FunctionDeclaration(String id) {
         this.id = id;
         this.params = new ArrayList<>();
         this.paramTypes = new HashMap<>();
         this.expressions = new ArrayList<>();
+        this.returnType = null;
     }
 }
