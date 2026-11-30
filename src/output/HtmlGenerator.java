@@ -69,10 +69,14 @@ public class HtmlGenerator {
             html.append("  <table>\n");
             html.append("    <tr><th>Variable</th><th>Type</th></tr>\n");
             for (String var : varsInOrder) {
+                String type = varTypes.get(var);
+                if (type == null) {
+                    type = var.endsWith("()") ? "void" : "unknown";
+                }
                 html.append("    <tr><td>")
                     .append(escapeHtml(var))
                     .append("</td><td>")
-                    .append(escapeHtml(varTypes.getOrDefault(var, "unknown")))
+                    .append(escapeHtml(type))
                     .append("</td></tr>\n");
             }
             html.append("  </table>\n");
