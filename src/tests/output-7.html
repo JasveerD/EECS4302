@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Type Checking Report</title>
+  <style>
+    body { font-family: monospace; margin: 40px; background: #fdfdfd; color: #222; }
+    h1 { border-bottom: 2px solid #333; padding-bottom: 8px; }
+    .file-name { color: #555; }
+    .error-list { list-style: none; padding: 0; }
+    .error-item { background: #fee; border-left: 4px solid #c00; padding: 8px 12px; margin: 6px 0; }
+    .success { background: #efe; border-left: 4px solid #0a0; padding: 8px 12px; }
+    table { border-collapse: collapse; margin-top: 12px; }
+    th, td { border: 1px solid #ccc; padding: 6px 12px; text-align: left; }
+    th { background: #eee; }
+  </style>
+</head>
+<body>
+  <h1>Result of Type Checking</h1>
+  <p class="file-name">Input file: <strong>src/tests/input-7.txt</strong></p>
+  <h2>Errors</h2>
+  <ul class="error-list">
+    <li class="error-item">Error at 20,9: cannot downcast to a subclass lower than declared type</li>
+    <li class="error-item">Error at 20,5: trying to assign variable of type `null` to variable of type `Triangle`</li>
+    <li class="error-item">Error at 28,5: trying to assign variable of type `Equilateral` to variable of type `Shape`</li>
+    <li class="error-item">Error at 32,10: cannot downcast to a subclass lower than declared type</li>
+    <li class="error-item">Error at 32,5: trying to assign variable of type `null` to variable of type `Equilateral`</li>
+    <li class="error-item">Error at 38,11: cannot downcast to a subclass lower than declared type</li>
+    <li class="error-item">Error at 38,5: trying to assign variable of type `null` to variable of type `Equilateral`</li>
+  </ul>
+  <h2>Declared Variables</h2>
+  <table>
+    <tr><th>Variable</th><th>Type</th></tr>
+    <tr><td>Shape.sides</td><td>int</td></tr>
+    <tr><td>Triangle.height</td><td>int</td></tr>
+    <tr><td>Equilateral.sideLen</td><td>int</td></tr>
+    <tr><td>s</td><td>Shape</td></tr>
+    <tr><td>t</td><td>Triangle</td></tr>
+    <tr><td>e</td><td>Equilateral</td></tr>
+    <tr><td>e2</td><td>Equilateral</td></tr>
+    <tr><td>t2</td><td>Triangle</td></tr>
+    <tr><td>bad</td><td>Equilateral</td></tr>
+  </table>
+  <hr>
+  <p>Total errors: 7</p>
+</body>
+</html>

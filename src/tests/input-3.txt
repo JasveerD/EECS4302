@@ -1,4 +1,4 @@
-main(
+main {
     var p bool
     var q bool
     var r bool
@@ -87,4 +87,4 @@ main(
     if (r) {
     } else {
     }
-)
+}

@@ -1,0 +1,39 @@
+% Test 7: type casting - valid upcasts, downcasts, and invalid casts that should produce errors
+module Shape {
+    var sides int
+}
+module Triangle inherits Shape {
+    var height int
+}
+module Equilateral inherits Triangle {
+    var sideLen int
+}
+
+main {
+    % valid: assign subtype to supertype (polymorphic assignment)
+    var s Shape
+    s = new(Triangle)
+    s.sides = 3
+
+    % valid downcast: Shape variable holding a Triangle, cast back to Triangle
+    var t Triangle
+    t = Triangle(s)
+    t.height = 10
+
+    % valid: deep hierarchy upcast
+    var e Equilateral
+    e = new(Equilateral)
+    e.sideLen = 5
+    e.sides = 3
+    s = e
+
+    % valid downcast from Shape to Equilateral
+    var e2 Equilateral
+    e2 = Equilateral(s)
+
+    % error: invalid cast - cannot cast Triangle to Equilateral if it was not assigned an Equilateral
+    var t2 Triangle
+    t2 = new(Triangle)
+    var bad Equilateral
+    bad = Equilateral(t2)
+}

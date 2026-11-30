@@ -1,0 +1,40 @@
+% Test 6: instanceof checks and conditional logic based on runtime type
+module Animal {
+    var legs int
+}
+module Dog inherits Animal {
+    var bark bool
+}
+module Cat inherits Animal {
+    var purr bool
+}
+
+main {
+    var pet Animal
+    pet = new(Dog)
+    pet.legs = 4
+
+    var isDog bool
+    var isCat bool
+    isDog = pet instanceof Dog
+    isCat = pet instanceof Cat
+
+    if (pet instanceof Dog) {
+        isDog = true
+    } else if (pet instanceof Cat) {
+        isCat = true
+    } else {
+        isDog = false
+        isCat = false
+    }
+
+    % instanceof on exact type
+    var d Dog
+    d = new(Dog)
+    isDog = d instanceof Animal
+
+    % instanceof on unrelated types should flag a warning
+    var c Cat
+    c = new(Cat)
+    c.purr = true
+}

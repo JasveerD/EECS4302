@@ -20,7 +20,7 @@ public class ExpressionApp {
 			System.err.print("one input file required");
 		} else {
 			String fileName = args[0];
-			String outputPath = fileName.replaceAll("input_(\\d+)\\.txt$", "output_$1.html");
+			String outputPath = fileName.replaceAll("input-(\\d+)\\.txt$", "output-$1.html");
 			MyErrorListener errorListener = new MyErrorListener();
 			ExprParser parser = getParser(fileName, errorListener);
 			ParseTree AST = parser.prog();

@@ -1,0 +1,49 @@
+% Test 8: type errors - assignments to wrong types, undeclared modules, bad inheritance
+module Base {
+    var x int
+
+    fn getX() -> int {
+        return x
+    }
+}
+module Child inherits Base {
+    var flag bool
+
+    fn setFlag(v: bool) {
+        flag = v
+    }
+}
+
+% error: inheriting from an undeclared module
+module Bad inherits NonExistent {
+    var y int
+}
+
+main {
+    var b Base
+    b = new(Base)
+    b.x = 10
+
+    var c Child
+    c = new(Child)
+    c.x = 20
+    c.flag = true
+
+    % valid: polymorphic assignment (Child is a Base)
+    b = c
+
+    % error: cannot assign supertype to subtype variable
+    var c2 Child
+    c2 = new(Base)
+
+    % error: type mismatch - assigning bool to int field
+    b.x = true
+
+    % error: type mismatch - assigning int to bool field
+    c.flag = 42
+
+    % valid function calls
+    c.setFlag(c.flag)
+    var result int
+    result = b.getX()
+}

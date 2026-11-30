@@ -11,7 +11,7 @@ module flags {
 module empty {
 }
 
-main(
+main {
     % literals: zero and multi-digit numbers
     counter.count = 0
     counter.step = 125
@@ -84,4 +84,4 @@ main(
         bump = counter.step / 5
         counter.count = counter.count + bump
     }
-)
+}
