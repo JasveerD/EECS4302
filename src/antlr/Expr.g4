@@ -4,7 +4,7 @@ grammar Expr;
     package antlr;
 }
 
-prog: (module_declaration)* 'main' '{' (variable_declaration|expression)* '}' EOF #Program
+prog: (module_declaration)* (function_declaration)* 'main' '{' (variable_declaration|expression)* '}' EOF #Program
     ;
 
 any_statement: module_declaration
@@ -121,7 +121,7 @@ return_statement: 'return' operation   #ReturnStatement
 function_call: nested_id '(' (nested_id)* ')'  #FunctionCall
     ;
 
-cast: type '(' nested_id ')'
+cast: nested_id 'as' type
     ;
 
 BOOL: 'true' | 'false';

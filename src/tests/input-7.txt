@@ -17,7 +17,7 @@ main {
 
     % valid downcast: Shape variable holding a Triangle, cast back to Triangle
     var t Triangle
-    t = Triangle(s)
+    t = s as Triangle
     t.height = 10
 
     % valid: deep hierarchy upcast
@@ -29,11 +29,11 @@ main {
 
     % valid downcast from Shape to Equilateral
     var e2 Equilateral
-    e2 = Equilateral(s)
+    e2 = s as Equilateral
 
     % error: invalid cast - cannot cast Triangle to Equilateral if it was not assigned an Equilateral
     var t2 Triangle
     t2 = new(Triangle)
     var bad Equilateral
-    bad = Equilateral(t2)
+    bad = t2 as Equilateral
 }

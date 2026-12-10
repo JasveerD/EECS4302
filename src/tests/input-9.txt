@@ -1,0 +1,19 @@
+module Counter { var total int }
+
+fn add(a: int b: int) -> int {
+    var sum int
+    sum = a + b
+    return sum
+}
+
+fn bump(c: Counter) {
+    c.total = add(c.total c.total)
+}
+
+main {
+    var x int
+    var c Counter
+    c = new(Counter)
+    x = add(x x)
+    bump(c)
+}

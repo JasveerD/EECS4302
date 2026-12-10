@@ -26,7 +26,7 @@ public class AntlrToProgram extends ExprBaseVisitor<Program> {
                 // Do not visit this child and attempt to convert it to an Expression object
             } else {
                 ParseTree child = ctx.getChild(i);
-                if (child instanceof Module_declarationContext || child instanceof Variable_declarationContext || child instanceof ExpressionContext) {
+                if (child instanceof Module_declarationContext || child instanceof Function_declarationContext || child instanceof Variable_declarationContext || child instanceof ExpressionContext) {
                     prog.expressions.add(exprVisitor.visit(ctx.getChild(i)));
                 }
             }

@@ -12,6 +12,8 @@ module Child inherits Base {
     fn setFlag(v: bool) {
         flag = v
     }
+
+    fn testFunc(x: bool y: int) -> bool {}
 }
 
 % ERROR: inheriting from an undeclared module

@@ -65,6 +65,8 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
         // if variable id is a function parameter, assign it the type from the declared parameter, otherwise search for it in the main function's list of variables
         if (currFunc != null && currFunc.paramTypes.containsKey(parts[0])) {
             type = currFunc.paramTypes.get(parts[0]);
+        } else if (currFunc != null && currFunc.locals.containsKey(parts[0])) {
+            type = currFunc.locals.get(parts[0]);
         } else {
             type = varTypes.get(parts[0]);
         }
@@ -178,6 +180,12 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
         vars.add(id);
         varTypes.put(id, type);
 
+        if (currFunc != null) {
+            if (currFunc.params.contains(id) || currFunc.locals.containsKey(id)) {
+                semanticErrors.add("Error at " + line + "," + column + ": Variable `" + id + "` was already declared in function `" + currFunc.id + "`");
+            }
+            currFunc.locals.put(id, type);
+        }
         return new VariableDeclaration(id, type);
     }
 
@@ -205,9 +213,18 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
         }
 
         // add function to global list of variables, and the module's scope
-        modDecls.get(currModule).put(id, newFunc.returnType);
-        id = currModule + "." + id + "()";
+        if (currModule != null) {
+            modDecls.get(currModule).put(id, newFunc.returnType);
+            id = currModule + "." + id + "()";
+        } else {
+            id = id + "()";
+        }
 
+        if (funcs.containsKey(id)) {
+            int line = ctx.ID().getSymbol().getLine();
+            int column = ctx.ID().getSymbol().getCharPositionInLine() + 1;
+            semanticErrors.add("Error at " + line + "," + column + ": function `" + id + "` has already been declared");
+        }
         vars.add(id);
         varTypes.put(id, newFunc.returnType);
         funcs.put(id, newFunc);
@@ -550,7 +567,10 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
 
         int dot = nestedId.lastIndexOf('.');
         if (dot == -1) {
-            semanticErrors.add("Error at " + nestedIdLine + "," + nestedIdColumn + ": Function name must be called from an instantiated module variable");
+            fullFuncName = funcs.containsKey(nestedId + "()") ? nestedId + "()" : null;
+            if (fullFuncName == null) {
+                semanticErrors.add("Error at " + nestedIdLine + "," + nestedIdColumn + ": Function `" + nestedId + "` has not been declared");
+            }
         } else {
             // separate the nested ID into the last segment (function's name) and the rest (nested ID resulting in module variable)
             moduleName = nestedId.substring(0, dot);
@@ -590,7 +610,7 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
                         }
                     }
                 }
-                return new FunctionCall(moduleType, funcDecl.returnType);
+                return new FunctionCall(fullFuncName, funcDecl.returnType);
             }
         }
 
