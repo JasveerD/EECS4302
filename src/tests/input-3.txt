@@ -67,7 +67,8 @@ main {
         if (flag) {
             r = true
         }
-        for (1, x, 2) {
+        var i int
+        for (i = 1; i < x; i = i + 2) {
             total = total + 1
             while (total < 5) {
                 total = total + 1
@@ -76,7 +77,8 @@ main {
     }
 
     % for with parenthesized and negated parameters
-    for ((x), -(y), 1 + 1) {
+    var j int
+    for (j = x; j < -y; j = j + 1) {
         total = total - 1
     }
 

@@ -17,13 +17,14 @@
 </head>
 <body>
   <h1>Result of Type Checking</h1>
-  <p class="file-name">Input file: <strong>tests/input-8.txt</strong></p>
+  <p class="file-name">Input file: <strong>/home/jkalh/Documents/School/eecs4302/EECS4302-Project/src/tests/input-8.txt</strong></p>
   <h2>Errors</h2>
   <ul class="error-list">
-    <li class="error-item">Error at 18,21: super class `NonExistent` has not been declared</li>
-    <li class="error-item">Error at 37,5: type mismatch, cannot assign module `Base` to a variable of type `Child`</li>
-    <li class="error-item">Error at 40,5: trying to assign variable of type `bool` to variable of type `int`</li>
-    <li class="error-item">Error at 43,5: trying to assign variable of type `int` to variable of type `bool`</li>
+    <li class="error-item">Error at 16,8: function `Child.testFunc()` must return a value of type `bool`</li>
+    <li class="error-item">Error at 20,21: super class `NonExistent` has not been declared</li>
+    <li class="error-item">Error at 39,5: type mismatch, cannot assign module `Base` to a variable of type `Child`</li>
+    <li class="error-item">Error at 42,5: trying to assign variable of type `bool` to variable of type `int`</li>
+    <li class="error-item">Error at 45,5: trying to assign variable of type `int` to variable of type `bool`</li>
   </ul>
   <h2>Declared Variables</h2>
   <table>
@@ -32,6 +33,7 @@
     <tr><td>Base.getX()</td><td>int</td></tr>
     <tr><td>Child.flag</td><td>bool</td></tr>
     <tr><td>Child.setFlag()</td><td>void</td></tr>
+    <tr><td>Child.testFunc()</td><td>bool</td></tr>
     <tr><td>Bad.y</td><td>int</td></tr>
     <tr><td>b</td><td>Base</td></tr>
     <tr><td>c</td><td>Child</td></tr>
@@ -39,6 +41,6 @@
     <tr><td>result</td><td>int</td></tr>
   </table>
   <hr>
-  <p>Total errors: 4</p>
+  <p>Total errors: 5</p>
 </body>
 </html>

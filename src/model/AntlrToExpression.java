@@ -161,8 +161,12 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
         int line = ctx.ID().getSymbol().getLine();
         int column = ctx.ID().getSymbol().getCharPositionInLine() + 1;
 
-        if (currFunc != null && currFunc.params.contains(id)) { // if more than 1 parameter declared with the same name
-            semanticErrors.add("Error at " + line + "," + column + ": Variable `" + id + "` was already declared as a function parameter");
+        if (currFunc != null) {
+            if (currFunc.params.contains(id) || currFunc.locals.containsKey(id)) {
+                semanticErrors.add("Error at " + line + "," + column + ": Variable `" + id + "` was already declared in function `" + currFunc.id + "`");
+            }
+            currFunc.locals.put(id, type);
+            return new VariableDeclaration(id, type);
         }
 
         if (currModule != null) { // add variable to global list of variables, and the module's scope
@@ -180,12 +184,6 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
         vars.add(id);
         varTypes.put(id, type);
 
-        if (currFunc != null) {
-            if (currFunc.params.contains(id) || currFunc.locals.containsKey(id)) {
-                semanticErrors.add("Error at " + line + "," + column + ": Variable `" + id + "` was already declared in function `" + currFunc.id + "`");
-            }
-            currFunc.locals.put(id, type);
-        }
         return new VariableDeclaration(id, type);
     }
 

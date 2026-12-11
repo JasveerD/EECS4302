@@ -1,20 +1,22 @@
-module counter {
+module Counter {
     var count int
     var step int
 }
 
-module flags {
+module Flags {
     var done bool
     var big bool
 }
 
-module empty {
+module Empty {
 }
 
 main {
     % literals: zero and multi-digit numbers
-    counter.count = 0
-    counter.step = 125
+    var counterMod Counter
+    counterMod = new(Counter)
+    counterMod.count = 0
+    counterMod.step = 125
 
     var a int
     var b int
@@ -34,7 +36,7 @@ main {
     result = -(a + b)
     result = a - -b
     result = ((a))
-    result = counter.count + counter.step * a
+    result = counterMod.count + counterMod.step * a
 
     % relational operators: all six
     check = a < b
@@ -43,45 +45,50 @@ main {
     check = a >= b
     check = a == b
     check = a != b
-    check = (a + 1) * 2 >= b - counter.step
+    check = (a + 1) * 2 >= b - counterMod.step
     check = (a < b)
 
     % assigning to module (nested id) variables
-    flags.big = counter.count > 100
-    flags.done = flags.big
-    flags.done = true
-    flags.big = false
+    var flagMod Flags
+    flagMod = new(Flags)
+    flagMod.big = counterMod.count > 100
+    flagMod.done = flagMod.big
+    flagMod.done = true
+    flagMod.big = false
 
     % if with no else, then if/else
     if (a >= b) {
-        counter.count = counter.count + counter.step
+        counterMod.count = counterMod.count + counterMod.step
     }
 
-    if (counter.count != 0) {
+    if (counterMod.count != 0) {
         a = a - 1
     } else {
         a = a + 1
     }
 
     % for loops: literals, nested ids, expressions, negative step
-    for (0, 10, 1) {
-        counter.count = counter.count + a * 2
+    var i int
+    for (i = 10; i > 1; i = i - 1) {
+        counterMod.count = counterMod.count + a * 2
     }
 
-    for (counter.count, 100 / 2, -1) {
+    var k int
+    for (k = counterMod.count; k > 100 / 2; k = k - 1) {
         b = b - 1
     }
 
-    for (a + 1, (b * 3), counter.step) {
+    var j int
+    for (j = a + 1; j < (b * 3); j = j + counterMod.step) {
         var inner int
         inner = a
         result = result + inner
     }
 
     % while with a relational guard and a declaration inside the body
-    while (counter.count <= 1000) {
+    while (counterMod.count <= 1000) {
         var bump int
-        bump = counter.step / 5
-        counter.count = counter.count + bump
+        bump = counterMod.step / 5
+        counterMod.count = counterMod.count + bump
     }
 }
