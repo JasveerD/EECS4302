@@ -1,0 +1,43 @@
+% Test 10: super() - parent constructor calls in inheritance
+module Vehicle {
+    var speed int
+    var wheels int
+}
+module Car inherits Vehicle {
+    var doors int
+
+    fn setup() {
+        super()
+        wheels = 4
+        doors = 4
+    }
+}
+module SportsCar inherits Car {
+    var turbo bool
+
+    fn init() {
+        super()
+        turbo = true
+        speed = 200
+    }
+}
+
+% error: super() in a module with no parent
+module Boat {
+    var length int
+
+    fn build() {
+        super()
+    }
+}
+
+main {
+    var c Car
+    c = new(Car)
+    c.setup()
+
+    var s SportsCar
+    s = new(SportsCar)
+    s.init()
+    s.doors = 2
+}
