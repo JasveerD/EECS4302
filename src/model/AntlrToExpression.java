@@ -461,7 +461,12 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
         } else {
             forloop.initialization = (Assignment) initialization;
             String loopVariable = ((Assignment) initialization).id;
-            if (!resolveType(loopVariable).equals("int")) {
+            String loopVarType = resolveType(loopVariable);
+            if (loopVarType == null) {
+                int line = ctx.any_statement(0).getStart().getLine();
+                int column = ctx.any_statement(0).getStart().getCharPositionInLine() + 1;
+                semanticErrors.add("Error at " + line + "," + column + ": variable `" + loopVariable + "` has not been declared");
+            } else if (!loopVarType.equals("int")) {
                 int line = ctx.any_statement(0).getStart().getLine();
                 int column = ctx.any_statement(0).getStart().getCharPositionInLine() + 1;
                 semanticErrors.add("Error at " + line + "," + column + ": loop counter must be an integer variable");
@@ -660,6 +665,30 @@ public class AntlrToExpression extends ExprBaseVisitor<Expression> {
         }
 
         return new BooleanLiteral(false);
+    }
+
+    @Override
+    public Expression visitSuperCall(SuperCallContext ctx) {
+        int line = ctx.getStart().getLine();
+        int column = ctx.getStart().getCharPositionInLine() + 1;
+
+        if (currModule == null) {
+            semanticErrors.add("Error at " + line + "," + column + ": super() can only be used inside a module");
+            return new SuperCall(null);
+        }
+
+        String parentType = parents.get(currModule);
+        if (parentType == null) {
+            semanticErrors.add("Error at " + line + "," + column + ": super() called in module `" + currModule + "` which has no parent");
+            return new SuperCall(null);
+        }
+
+        if (!modDecls.containsKey(parentType)) {
+            semanticErrors.add("Error at " + line + "," + column + ": parent module `" + parentType + "` has not been declared");
+            return new SuperCall(null);
+        }
+
+        return new SuperCall(parentType);
     }
 
     @Override

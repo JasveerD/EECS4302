@@ -32,6 +32,7 @@ expression: variable_assignment
     | conditional
     | loop
     | function_call
+    | super_call
     ;
 
 operation: nested_id        #LoneVariable
@@ -122,6 +123,9 @@ function_call: nested_id '(' (nested_id)* ')'  #FunctionCall
     ;
 
 cast: nested_id 'as' type
+    ;
+
+super_call: 'super' '(' ')'    #SuperCall
     ;
 
 BOOL: 'true' | 'false';
